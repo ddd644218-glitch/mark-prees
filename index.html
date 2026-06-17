@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بريد وهمي مجاني | Temp Mail</title>
+    <meta name="description" content="إنشاء بريد إلكتروني مؤقت مجاني لاستقبال الرسائل بشكل فوري.">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #333; }
+        header { background: #1e88e5; color: white; padding: 15px; text-align: center; }
+        nav a { color: white; margin: 0 10px; text-decoration: none; font-weight: bold; cursor: pointer; }
+        nav a:hover { text-decoration: underline; }
+        section { max-width: 800px; margin: 40px auto; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); text-align: center; }
+        button { padding: 10px 20px; margin: 10px 5px; border: none; border-radius: 5px; cursor: pointer; background: #1e88e5; color: white; font-weight: bold; }
+        button:hover { background: #1565c0; }
+        .email-box { background: #eee; padding: 15px; border-radius: 6px; margin: 15px 0; font-size: 1.2em; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .message { background: white; padding: 15px; margin: 10px 0; border-radius: 6px; box-shadow: 0 0 5px rgba(0,0,0,0.1); text-align: right; }
+        #messages { margin-top: 20px; }
+        footer { text-align: center; padding: 15px; background: #222; color: white; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📧 بريد إلكتروني مؤقت</h1>
+        <nav>
+            <a href="index.html">الرئيسية</a>
+            <a href="about.html">من نحن</a>
+            <a href="privacy.html">سياسة الخصوصية</a>
+            <a href="terms.html">الشروط</a>
+        </nav>
+    </header>
+
+    <section id="home">
+        <div class="card">
+            <h2>أنشئ بريدك المؤقت الآن</h2>
+            <button onclick="generateEmail()">إنشاء بريد جديد</button>
+            <div class="email-box">
+                <span id="emailAddress">اضغط على زر الإنشاء</span>
+                <button onclick="copyEmail()" style="padding: 5px 10px; margin: 0;">نسخ</button>
+            </div>
+            <button onclick="refreshMessages()">تحديث الرسائل</button>
+        </div>
+        <div id="messages"></div>
+    </section>
+
+    <footer>
+        © 2026 جميع الحقوق محفوظة | بريد مؤقت
+    </footer>
+
+    <script>
+        let currentLogin = '';
+        let currentDomain = '1secmail.com';
+
+        function generateEmail() {
+            currentLogin = 'user' + Math.random().toString(36).substring(2, 10);
+            let email = currentLogin + '@' + currentDomain;
+            document.getElementById('emailAddress').textContent = email;
+            document.getElementById('messages').innerHTML = "<div class='card'>في انتظار الرسائل...</div>";
+        }
+
+        function copyEmail() {
+            let email = document.getElementById('emailAddress').textContent;
+            if(email === "اضغط على زر الإنشاء") {
+                alert("يرجى إنشاء بريد أولاً");
+                return;
+            }
+            navigator.clipboard.writeText(email);
+            alert("تم نسخ البريد الإلكتروني بنجاح ✅");
+        }
+
+        async function refreshMessages() {
+            if (!currentLogin) {
+                alert("قم بإنشاء بريد أولاً");
+                return;
+            }
+            let url = `https://www.1secmail.com/api/v1/?action=getMessages&login=${currentLogin}&domain=${currentDomain}`;
+            try {
+                let res = await fetch(url);
+                let data = await res.json();
+                let container = document.getElementById('messages');
+                
+                if (data.length === 0) {
+                    container.innerHTML = "<div class='card'>لا توجد رسائل حالياً</div>";
+                    return;
+                }
+                
+                let html = "<h3>📥 الرسائل الواردة:</h3>";
+                data.forEach(msg => {
+                    html += `
+                    <div class="message">
+                        <strong>من:</strong> ${msg.from}<br>
+                        <strong>الموضوع:</strong> ${msg.subject}<br>
+                        <button onclick="readMessage(${msg.id})">قراءة الرسالة</button>
+                    </div>`;
+                });
+                container.innerHTML = html;
+            } catch (error) {
+                alert("حدث خطأ أثناء جلب الرسائل.");
+            }
+        }
+
+        async function readMessage(id) {
+            let url = `https://www.1secmail.com/api/v1/?action=readMessage&login=${currentLogin}&domain=${currentDomain}&id=${id}`;
+            try {
+                let res = await fetch(url);
+                let data = await res.json();
+                alert("الموضوع: " + data.subject + "\n\n" + (data.textBody || data.htmlBody));
+            } catch (error) {
+                alert("حدث خطأ أثناء قراءة الرسالة.");
+            }
+        }
+    </script>
+</body>
+</html>
